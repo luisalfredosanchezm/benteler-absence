@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Absence Registration | Registro de Ausencia</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap');
+
+  :root {
+    --red:     #C8102E;
+    --red-dk:  #9e0c24;
+    --dark:    #0f0f0f;
+    --card:    #1a1a1a;
+    --border:  #2e2e2e;
+    --muted:   #666;
+    --text:    #f0f0f0;
+    --sub:     #aaa;
+    --green:   #22c55e;
+    --input-bg:#222;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 0 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    width: 100%;
+    background: var(--red);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+
+  .lang-toggle {
+    display: flex;
+    gap: 6px;
+  }
+
+  .lang-btn {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.7);
+    padding: 5px 13px;
+    border-radius: 4px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: .5px;
+  }
+
+  .lang-btn.active {
+    background: #fff;
+    color: var(--red);
+    border-color: #fff;
+  }
+
+  /* ── CARD ── */
+  .card {
+    width: min(480px, 96vw);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 36px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: #fff;
+  }
+
+  .card-sub {
+    font-size: 0.82rem;
+    color: var(--sub);
+    margin-top: 4px;
+  }
+
+  .card-body {
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── FORM FIELDS ── */
+  .field { display: flex; flex-direction: column; gap: 7px; }
+
+  label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--sub);
+  }
+
+  /* search wrapper */
+  .search-wrap { position: relative; }
+
+  input[type="text"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.97rem;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color .2s;
+    appearance: none;
+  }
+
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--red);
+  }
+
+  textarea { resize: vertical; min-height: 88px; }
+
+  /* autocomplete dropdown */
+  .autocomplete-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: #2a2a2a;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  }
+
+  .autocomplete-list.open { display: block; }
+
+  .ac-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover, .ac-item.focused { background: var(--red); color: #fff; }
+
+  .ac-item strong { font-weight: 700; }
+  .ac-item span   { font-size: 0.78rem; opacity: .7; margin-left: 6px; }
+
+  /* hidden selected id */
+  #selectedPersonalNumber { display: none; }
+
+  /* shift row */
+  .shift-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* custom select arrow */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    font-size: 0.85rem;
+  }
+
+  /* date input */
+  input[type="date"] {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.97rem;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color .2s;
+    color-scheme: dark;
+  }
+
+  input[type="date"]:focus { border-color: var(--red); }
+
+  /* ── BUTTON ── */
+  .btn-register {
+    width: 100%;
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 14px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    margin-top: 4px;
+  }
+
+  .btn-register:hover  { background: var(--red-dk); }
+  .btn-register:active { transform: scale(.98); }
+  .btn-register:disabled { background: #444; cursor: not-allowed; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--green);
+    color: #fff;
+    padding: 13px 26px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    box-shadow: 0 6px 20px rgba(0,0,0,.4);
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1);
+    z-index: 999;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #e53e3e; }
+
+  /* ── VALIDATION ── */
+  .field-error {
+    font-size: 0.75rem;
+    color: #fc8181;
+    display: none;
+  }
+
+  .field.invalid input,
+  .field.invalid textarea,
+  .field.invalid select {
+    border-color: #fc8181;
+  }
+
+  .field.invalid .field-error { display: block; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Benteler — BMW G0X</div>
+  <div class="lang-toggle">
+    <button class="lang-btn active" onclick="setLang('en')" id="btn-en">EN</button>
+    <button class="lang-btn"        onclick="setLang('es')" id="btn-es">ES</button>
+  </div>
+</header>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title" id="t-title">Absence Registration</div>
+    <div class="card-sub"   id="t-sub">Please complete all fields before submitting.</div>
+  </div>
+
+  <div class="card-body">
+
+    <!-- Operator search -->
+    <div class="field" id="field-operator">
+      <label id="t-op-label">Operator</label>
+      <div class="search-wrap">
+        <input type="text" id="operatorSearch"
+               placeholder="Search by name or ID..."
+               autocomplete="off"
+               oninput="onSearch(this.value)"
+               onfocus="onSearch(this.value)"
+               onblur="hideListDelayed()">
+        <div class="autocomplete-list" id="acList"></div>
+      </div>
+      <input type="hidden" id="selectedPersonalNumber">
+      <span class="field-error" id="t-op-err">Select a valid operator.</span>
+    </div>
+
+    <!-- Reason -->
+    <div class="field" id="field-reason">
+      <label id="t-reason-label">Reason</label>
+      <textarea id="reason" placeholder="Describe the reason for absence..."></textarea>
+      <span class="field-error" id="t-reason-err">Please enter a reason.</span>
+    </div>
+
+    <!-- Shift Date + Shift -->
+    <div class="shift-row">
+      <div class="field" id="field-date">
+        <label id="t-date-label">Shift Date</label>
+        <input type="date" id="shiftDate">
+        <span class="field-error" id="t-date-err">Select a date.</span>
+      </div>
+
+      <div class="field" id="field-shift">
+        <label id="t-shift-label">Shift</label>
+        <div class="select-wrap">
+          <select id="shiftID">
+            <option value="">-- Select --</option>
+            <option value="1" id="opt-day">Day</option>
+            <option value="2" id="opt-night">Night</option>
+          </select>
+        </div>
+        <span class="field-error" id="t-shift-err">Select a shift.</span>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button class="btn-register" id="btn-submit" onclick="submitForm()">
+      <span id="t-btn">Register Absence</span>
+    </button>
+
+  </div><!-- card-body -->
+</div><!-- card -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// =============================================
+// LANGUAGE
+// =============================================
+const LANG = {
+  en: {
+    title:       "Absence Registration",
+    sub:         "Please complete all fields before submitting.",
+    opLabel:     "Operator",
+    opPlaceholder: "Search by name or ID...",
+    opErr:       "Select a valid operator.",
+    reasonLabel: "Reason",
+    reasonPlaceholder: "Describe the reason for absence...",
+    reasonErr:   "Please enter a reason.",
+    dateLabel:   "Shift Date",
+    dateErr:     "Select a date.",
+    shiftLabel:  "Shift",
+    shiftErr:    "Select a shift.",
+    optDay:      "Day",
+    optNight:    "Night",
+    btn:         "Register Absence",
+    successMsg:  "Absence registered successfully ✓",
+    errorMsg:    "Error submitting. Please try again.",
+  },
+  es: {
+    title:       "Registro de Ausencia",
+    sub:         "Complete todos los campos antes de enviar.",
+    opLabel:     "Operador",
+    opPlaceholder: "Buscar por nombre o número...",
+    opErr:       "Seleccione un operador válido.",
+    reasonLabel: "Razón",
+    reasonPlaceholder: "Describa el motivo de la ausencia...",
+    reasonErr:   "Ingrese una razón.",
+    dateLabel:   "Fecha de Turno",
+    dateErr:     "Seleccione una fecha.",
+    shiftLabel:  "Turno",
+    shiftErr:    "Seleccione un turno.",
+    optDay:      "Día",
+    optNight:    "Noche",
+    btn:         "Registrar Ausencia",
+    successMsg:  "Ausencia registrada exitosamente ✓",
+    errorMsg:    "Error al enviar. Intente de nuevo.",
+  }
+};
+
+let currentLang = 'en';
+
+function setLang(lang) {
+  currentLang = lang;
+  const L = LANG[lang];
+
+  document.getElementById('t-title').textContent        = L.title;
+  document.getElementById('t-sub').textContent          = L.sub;
+  document.getElementById('t-op-label').textContent     = L.opLabel;
+  document.getElementById('operatorSearch').placeholder = L.opPlaceholder;
+  document.getElementById('t-op-err').textContent       = L.opErr;
+  document.getElementById('t-reason-label').textContent = L.reasonLabel;
+  document.getElementById('reason').placeholder         = L.reasonPlaceholder;
+  document.getElementById('t-reason-err').textContent   = L.reasonErr;
+  document.getElementById('t-date-label').textContent   = L.dateLabel;
+  document.getElementById('t-date-err').textContent     = L.dateErr;
+  document.getElementById('t-shift-label').textContent  = L.shiftLabel;
+  document.getElementById('t-shift-err').textContent    = L.shiftErr;
+  document.getElementById('opt-day').textContent        = L.optDay;
+  document.getElementById('opt-night').textContent      = L.optNight;
+  document.getElementById('t-btn').textContent          = L.btn;
+
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  document.getElementById('btn-es').classList.toggle('active', lang === 'es');
+}
+
+// =============================================
+// ASSOCIATES DATA
+// Reemplazar con fetch real desde Power Automate
+// =============================================
+// EJEMPLO — reemplazar con tu endpoint real:
+// const associates = await fetch('TU_POWER_AUTOMATE_URL').then(r=>r.json());
+const associates = [
+  { personalNumber: 1001, name: "Carlos Mendoza" },
+  { personalNumber: 1002, name: "Ana García" },
+  { personalNumber: 1003, name: "Luis Hernández" },
+  { personalNumber: 1004, name: "Maria López" },
+  { personalNumber: 1005, name: "Juan Pérez" },
+];
+
+// =============================================
+// AUTOCOMPLETE
+// =============================================
+let focusedIdx = -1;
+
+function onSearch(val) {
+  const list = document.getElementById('acList');
+  focusedIdx = -1;
+
+  if (!val.trim()) {
+    list.classList.remove('open');
+    document.getElementById('selectedPersonalNumber').value = '';
+    return;
+  }
+
+  const q = val.toLowerCase();
+  const filtered = associates.filter(a =>
+    a.name.toLowerCase().includes(q) ||
+    String(a.personalNumber).includes(q)
+  ).slice(0, 10);
+
+  if (!filtered.length) {
+    list.classList.remove('open');
+    return;
+  }
+
+  list.innerHTML = filtered.map((a, i) =>
+    `<div class="ac-item" data-pn="${a.personalNumber}" data-name="${a.name}" onmousedown="selectOperator(${a.personalNumber},'${a.name}')">
+      <strong>${a.name}</strong><span>#${a.personalNumber}</span>
+    </div>`
+  ).join('');
+
+  list.classList.add('open');
+}
+
+function selectOperator(pn, name) {
+  document.getElementById('operatorSearch').value       = name;
+  document.getElementById('selectedPersonalNumber').value = pn;
+  document.getElementById('acList').classList.remove('open');
+  clearInvalid('field-operator');
+}
+
+function hideListDelayed() {
+  setTimeout(() => document.getElementById('acList').classList.remove('open'), 200);
+}
+
+// keyboard nav
+document.getElementById('operatorSearch').addEventListener('keydown', function(e) {
+  const items = document.querySelectorAll('.ac-item');
+  if (!items.length) return;
+
+  if (e.key === 'ArrowDown') {
+    focusedIdx = Math.min(focusedIdx + 1, items.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    focusedIdx = Math.max(focusedIdx - 1, 0);
+  } else if (e.key === 'Enter' && focusedIdx >= 0) {
+    e.preventDefault();
+    const item = items[focusedIdx];
+    selectOperator(item.dataset.pn, item.dataset.name);
+    return;
+  } else { return; }
+
+  items.forEach((el, i) => el.classList.toggle('focused', i === focusedIdx));
+});
+
+// =============================================
+// VALIDATION
+// =============================================
+function setInvalid(fieldId)  { document.getElementById(fieldId).classList.add('invalid'); }
+function clearInvalid(fieldId){ document.getElementById(fieldId).classList.remove('invalid'); }
+
+function validate() {
+  let ok = true;
+
+  if (!document.getElementById('selectedPersonalNumber').value) {
+    setInvalid('field-operator'); ok = false;
+  } else { clearInvalid('field-operator'); }
+
+  if (!document.getElementById('reason').value.trim()) {
+    setInvalid('field-reason'); ok = false;
+  } else { clearInvalid('field-reason'); }
+
+  if (!document.getElementById('shiftDate').value) {
+    setInvalid('field-date'); ok = false;
+  } else { clearInvalid('field-date'); }
+
+  if (!document.getElementById('shiftID').value) {
+    setInvalid('field-shift'); ok = false;
+  } else { clearInvalid('field-shift'); }
+
+  return ok;
+}
+
+// =============================================
+// SUBMIT
+// =============================================
+
+// ⚠️  REEMPLAZA ESTA URL con tu HTTP trigger de Power Automate
+const POWER_AUTOMATE_URL = "TU_POWER_AUTOMATE_HTTP_TRIGGER_URL";
+
+async function submitForm() {
+  if (!validate()) return;
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+
+  const payload = {
+    PersonalNumber: parseInt(document.getElementById('selectedPersonalNumber').value),
+    Reason:         document.getElementById('reason').value.trim(),
+    ShiftDate:      document.getElementById('shiftDate').value,
+    ShiftID:        parseInt(document.getElementById('shiftID').value),
+    Timestamp:      new Date().toISOString(),
+  };
+
+  try {
+    // ── MODO TEST: comenta el fetch y descomenta el console.log ──
+    // console.log("Payload:", payload);
+    // showToast(LANG[currentLang].successMsg, false);
+    // resetForm();
+
+    const res = await fetch(POWER_AUTOMATE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok || res.status === 202) {
+      showToast(LANG[currentLang].successMsg, false);
+      resetForm();
+    } else {
+      throw new Error("Status " + res.status);
+    }
+
+  } catch (err) {
+    console.error(err);
+    showToast(LANG[currentLang].errorMsg, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function resetForm() {
+  document.getElementById('operatorSearch').value        = '';
+  document.getElementById('selectedPersonalNumber').value = '';
+  document.getElementById('reason').value                = '';
+  document.getElementById('shiftDate').value             = '';
+  document.getElementById('shiftID').value               = '';
+  ['field-operator','field-reason','field-date','field-shift'].forEach(clearInvalid);
+}
+
+// =============================================
+// TOAST
+// =============================================
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// =============================================
+// DEFAULT DATE = today
+// =============================================
+document.getElementById('shiftDate').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
